@@ -275,8 +275,43 @@ class RasGeomHdf(RasHdf):
     def classification_polygons(self) -> GeoDataFrame:
         raise NotImplementedError
 
-    def terrain_modifications(self) -> GeoDataFrame:
-        raise NotImplementedError
+    def terrain_modifications(self) ->GeoDataFrame:
+        """Return the terrain modifications.
+    
+        Returns
+        -------
+        GeoDataFrame
+            A GeoDataFrame containing the terrain modifications if they exist.
+        """
+        if "/Geometry/Terrain Modifications" not in self:
+            return GeoDataFrame()
+    
+        tm_data = self["/Geometry/Terrain Modifications"]
+        tm_ids = range(tm_data["Attributes"][()].shape[0])
+        names = np.vectorize(convert_ras_hdf_string)(tm_data["Attributes"][()]["Name"])
+    
+        geoms = list()
+        for pnt_start, pnt_cnt, part_start, part_cnt in tm_data["Polygon Info"][()]:
+            points = tm_data["Polygon Points"][()][pnt_start:pnt_start+pnt_cnt]
+            if part_cnt == 1:
+                geoms.append(Polygon(points))
+            else:
+                parts = tm_data["Polygon Parts"][()][part_start:part_start+part_cnt]
+                geoms.append(
+                    MultiPolygon(
+                        list(Polygon(points[part_pnt_start:part_pnt_start+part_pnt_cnt]) for part_pnt_start, part_pnt_cnt in parts)
+                    )
+                )
+    
+        return GeoDataFrame(
+            {
+                "tm_id": tm_ids,
+                "name": names,
+                "geometry": geoms
+            },
+            geometry="geometry",
+            crs=self.projection()
+        )
 
     def cross_sections(self) -> GeoDataFrame:
         raise NotImplementedError
