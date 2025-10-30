@@ -55,9 +55,9 @@ class RasGeomHdf(RasHdf):
         mesh_area_polygons = [Polygon(self[f"/Geometry/2D Flow Areas/{n}/Perimeter"][()]) for n in mesh_area_names]
         return GeoDataFrame({"mesh_name" : mesh_area_names, "geometry" : mesh_area_polygons}, geometry="geometry", crs=self.projection())
 
-    def mesh_cell_polygons(self) -> GeoDataFrame:
+    def mesh_cell_polygons(self) ->GeoDataFrame:
         """Return the 2D flow mesh cell polygons.
-        
+
         Returns
         -------
         GeoDataFrame
@@ -66,28 +66,27 @@ class RasGeomHdf(RasHdf):
         mesh_area_names = self.mesh_area_names()
         if not mesh_area_names:
             return GeoDataFrame()
-
-        face_gdf = self.mesh_cell_faces()
-
-        cell_dict = {"mesh_name":[], "cell_id":[], "geometry":[]}
-        for i, mesh_name in enumerate(mesh_area_names):
-            cell_cnt = self["/Geometry/2D Flow Areas/Cell Info"][()][i][1]
-            cell_ids = list(range(cell_cnt))
-            cell_face_info = self[f"/Geometry/2D Flow Areas/{mesh_name}/Cells Face and Orientation Info"][()]
-            cell_face_values = self[f"/Geometry/2D Flow Areas/{mesh_name}/Cells Face and Orientation Values"][()][:,0]           
-            face_id_lists = list(
-                np.vectorize(
-                    lambda cell_id: str(cell_face_values[cell_face_info[cell_id][0]:cell_face_info[cell_id][0]+cell_face_info[cell_id][1]])
-                )(cell_ids)
-            )
-            mesh_faces = face_gdf[face_gdf.mesh_name == mesh_name][["face_id", "geometry"]].set_index("face_id").to_numpy()
-            cell_dict["mesh_name"] += [mesh_name]*cell_cnt
-            cell_dict["cell_id"] += cell_ids
-            cell_dict["geometry"] += list(
-                np.vectorize(
-                    lambda face_id_list: polygonize(np.ravel(mesh_faces[np.array(face_id_list.strip("[]").split()).astype(int)])).geoms[0]
-                )(face_id_lists)
-            )
+    
+        # Get all faces for all mesh areas
+        all_faces = self.mesh_cell_faces()
+    
+        cell_dict = {"mesh_name": [], "cell_id": [], "geometry": []}
+    
+        for mesh_name in mesh_area_names:
+            # Get faces for this specific mesh area
+            mesh_faces = all_faces[all_faces["mesh_name"] == mesh_name]
+        
+            # Extract the LineString geometries
+            lines = mesh_faces["geometry"].tolist()
+        
+            # Use polygonize to create polygons from the collection of lines
+            polygons = list(polygonize(lines))
+        
+            # Add to the dictionary
+            cell_dict["mesh_name"].extend([mesh_name] * len(polygons))
+            cell_dict["cell_id"].extend(range(len(polygons)))
+            cell_dict["geometry"].extend(polygons)
+    
         return GeoDataFrame(cell_dict, geometry="geometry", crs=self.projection())
 
     def mesh_cell_points(self) -> GeoDataFrame:
