@@ -293,8 +293,43 @@ class RasGeomHdf(RasHdf):
     def bank_lines(self) -> GeoDataFrame:
         raise NotImplementedError
 
-    def ineffective_areas(self) -> GeoDataFrame:
-        raise NotImplementedError
+    def ineffective_areas(self) ->GeoDataFrame:
+        """Return the ineffective areas.
+    
+        Returns
+        -------
+        GeoDataFrame
+            A GeoDataFrame containing the ineffective areas if they exist.
+        """
+        if "/Geometry/Ineffective Areas" not in self:
+            return GeoDataFrame()
+    
+        ia_data = self["/Geometry/Ineffective Areas"]
+        ia_ids = range(ia_data["Attributes"][()].shape[0])
+        names = np.vectorize(convert_ras_hdf_string)(ia_data["Attributes"][()]["Name"])
+        geoms = list()
+    
+        for pnt_start, pnt_cnt, part_start, part_cnt in ia_data["Polygon Info"][()]:
+            points = ia_data["Polygon Points"][()][pnt_start:pnt_start+pnt_cnt]
+            if part_cnt == 1:
+                geoms.append(Polygon(points))
+            else:
+                parts = ia_data["Polygon Parts"][()][part_start:part_start+part_cnt]
+                geoms.append(
+                    MultiPolygon(
+                        list(Polygon(points[part_pnt_start:part_pnt_start+part_pnt_cnt]) for part_pnt_start, part_pnt_cnt in parts)
+                    )
+                )
+    
+        return GeoDataFrame(
+            {
+                "ia_id": ia_ids,
+                "name": names,
+                "geometry": geoms
+            },
+            geometry="geometry",
+            crs=self.projection()
+        )
 
     def ineffective_points(self) -> GeoDataFrame:
         raise NotImplementedError
