@@ -296,8 +296,38 @@ class RasGeomHdf(RasHdf):
     def ineffective_areas(self) -> GeoDataFrame:
         raise NotImplementedError
 
-    def ineffective_points(self) -> GeoDataFrame:
-        raise NotImplementedError
+    def ineffective_points(self) ->GeoDataFrame:
+        """TODO: Implement this function"""
+        if "/Geometry/Ineffective Areas" not in self:
+            return GeoDataFrame()
+    
+        ineffective_data = self["/Geometry/Ineffective Areas"]
+    
+        # Check if there are any ineffective areas with points
+        if "Attributes" not in ineffective_data or ineffective_data["Attributes"][()].shape[0] == 0:
+            return GeoDataFrame()
+    
+        # Get basic info
+        ineffective_ids = range(ineffective_data["Attributes"][()].shape[0])
+        names = np.vectorize(convert_ras_hdf_string)(ineffective_data["Attributes"][()]["Name"])
+    
+        # Extract points
+        point_dict = {"ineffective_id": [], "name": [], "geometry": []}
+    
+        for i, (pnt_start, pnt_cnt, part_start, part_cnt) in enumerate(ineffective_data["Polygon Info"][()]):
+            points = ineffective_data["Polygon Points"][()][pnt_start:pnt_start+pnt_cnt]
+        
+            # Add each point as a separate row
+            for point_coords in points:
+                point_dict["ineffective_id"].append(ineffective_ids[i])
+                point_dict["name"].append(names[i])
+                point_dict["geometry"].append(Point(point_coords))
+    
+        return GeoDataFrame(
+            point_dict,
+            geometry="geometry",
+            crs=self.projection()
+        )
 
     def blocked_obstructions(self) -> GeoDataFrame:
         raise NotImplementedError
