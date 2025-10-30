@@ -91,17 +91,16 @@ class RasGeomHdf(RasHdf):
         return GeoDataFrame(cell_dict, geometry="geometry", crs=self.projection())
 
     def mesh_cell_points(self) -> GeoDataFrame:
+        pnt_dict = {"mesh_name":[], "cell_id":[], "geometry":[]}
         """Return the 2D flow mesh cell points.
-        
+    
         Returns
         -------
         GeoDataFrame
             A GeoDataFrame containing the 2D flow mesh cell points if 2D areas exist.
         """
-        mesh_area_names = self.mesh_area_names()
         if not mesh_area_names:
             return GeoDataFrame()
-        pnt_dict = {"mesh_name":[], "cell_id":[], "geometry":[]}
         for i, mesh_name in enumerate(mesh_area_names):
             starting_row, count = self["/Geometry/2D Flow Areas/Cell Info"][()][i]
             cell_pnt_coords = self["/Geometry/2D Flow Areas/Cell Points"][()][starting_row:starting_row+count]
@@ -109,6 +108,7 @@ class RasGeomHdf(RasHdf):
             pnt_dict["cell_id"] += range(count)
             pnt_dict["geometry"] += list(np.vectorize(lambda coords: Point(coords), signature="(n)->()")(cell_pnt_coords))
         return GeoDataFrame(pnt_dict, geometry="geometry", crs=self.projection())
+        mesh_area_names = self.mesh_area_names()
 
     def mesh_cell_faces(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell faces.
