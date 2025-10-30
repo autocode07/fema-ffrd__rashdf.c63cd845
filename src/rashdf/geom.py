@@ -112,7 +112,7 @@ class RasGeomHdf(RasHdf):
 
     def mesh_cell_faces(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell faces.
-        
+    
         Returns
         -------
         GeoDataFrame
@@ -122,23 +122,6 @@ class RasGeomHdf(RasHdf):
         if not mesh_area_names:
             return GeoDataFrame()
         face_dict = {"mesh_name":[], "face_id":[], "geometry":[]}
-        for mesh_name in mesh_area_names:
-            facepoints_index = self[f"/Geometry/2D Flow Areas/{mesh_name}/Faces FacePoint Indexes"][()]
-            facepoints_coordinates = self[f"/Geometry/2D Flow Areas/{mesh_name}/FacePoints Coordinate"][()]
-            faces_perimeter_info = self[f"/Geometry/2D Flow Areas/{mesh_name}/Faces Perimeter Info"][()]
-            faces_perimeter_values = self[f"/Geometry/2D Flow Areas/{mesh_name}/Faces Perimeter Values"][()]
-            face_id = -1
-            for pnt_a_index, pnt_b_index in facepoints_index:
-                face_id+=1
-                face_dict["mesh_name"].append(mesh_name)
-                face_dict["face_id"].append(face_id)
-                coordinates = list()
-                coordinates.append(facepoints_coordinates[pnt_a_index])
-                starting_row, count = faces_perimeter_info[face_id]
-                if count > 0:
-                    coordinates += list(faces_perimeter_values[starting_row:starting_row+count])
-                coordinates.append(facepoints_coordinates[pnt_b_index])
-                face_dict["geometry"].append(LineString(coordinates))
         return GeoDataFrame(face_dict, geometry="geometry", crs=self.projection())
 
     def bc_lines(self) -> GeoDataFrame:
