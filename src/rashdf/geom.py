@@ -141,46 +141,6 @@ class RasGeomHdf(RasHdf):
                 face_dict["geometry"].append(LineString(coordinates))
         return GeoDataFrame(face_dict, geometry="geometry", crs=self.projection())
 
-    def bc_lines(self) -> GeoDataFrame:
-        """Return the 2D mesh area boundary condition lines.
-        
-        Returns
-        -------
-        GeoDataFrame
-            A GeoDataFrame containing the 2D mesh area boundary condition lines if they exist.
-        """
-        if "/Geometry/Boundary Condition Lines" not in self:
-            return GeoDataFrame()
-        bc_line_data = self["/Geometry/Boundary Condition Lines"]
-        bc_line_ids = range(bc_line_data["Attributes"][()].shape[0])
-        v_conv_str = np.vectorize(convert_ras_hdf_string)
-        names = v_conv_str(bc_line_data["Attributes"][()]["Name"])
-        mesh_names = v_conv_str(bc_line_data["Attributes"][()]["SA-2D"])
-        types = v_conv_str(bc_line_data["Attributes"][()]["Type"])
-        geoms = list()
-        for pnt_start, pnt_cnt, part_start, part_cnt in bc_line_data["Polyline Info"][()]:
-            points = bc_line_data["Polyline Points"][()][pnt_start:pnt_start+pnt_cnt]
-            if part_cnt == 1:
-                geoms.append(LineString(points))
-            else:
-                parts = bc_line_data["Polyline Parts"][()][part_start:part_start+part_cnt]
-                geoms.append(
-                    MultiLineString(
-                        list(points[part_pnt_start:part_pnt_start+part_pnt_cnt] for part_pnt_start, part_pnt_cnt in parts)
-                    )
-                )
-        return GeoDataFrame(
-            {
-                "bc_line_id":bc_line_ids,
-                "name":names,
-                "mesh_name":mesh_names,
-                "type":types,
-                "geometry":geoms
-            },
-            geometry="geometry",
-            crs=self.projection()
-        )
-
     def breaklines(self) -> GeoDataFrame:
         """Return the 2D mesh area breaklines.
         
@@ -269,9 +229,6 @@ class RasGeomHdf(RasHdf):
     def pump_stations(self) -> GeoDataFrame:
         raise NotImplementedError
 
-    def mannings_calibration_regions(self) -> GeoDataFrame:
-        raise NotImplementedError
-
     def classification_polygons(self) -> GeoDataFrame:
         raise NotImplementedError
 
@@ -288,9 +245,6 @@ class RasGeomHdf(RasHdf):
         raise NotImplementedError
 
     def bank_points(self) -> GeoDataFrame:
-        raise NotImplementedError
-    
-    def bank_lines(self) -> GeoDataFrame:
         raise NotImplementedError
 
     def ineffective_areas(self) -> GeoDataFrame:
