@@ -57,7 +57,7 @@ class RasGeomHdf(RasHdf):
 
     def mesh_cell_polygons(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell polygons.
-        
+    
         Returns
         -------
         GeoDataFrame
@@ -72,7 +72,6 @@ class RasGeomHdf(RasHdf):
         cell_dict = {"mesh_name":[], "cell_id":[], "geometry":[]}
         for i, mesh_name in enumerate(mesh_area_names):
             cell_cnt = self["/Geometry/2D Flow Areas/Cell Info"][()][i][1]
-            cell_ids = list(range(cell_cnt))
             cell_face_info = self[f"/Geometry/2D Flow Areas/{mesh_name}/Cells Face and Orientation Info"][()]
             cell_face_values = self[f"/Geometry/2D Flow Areas/{mesh_name}/Cells Face and Orientation Values"][()][:,0]           
             face_id_lists = list(
@@ -83,11 +82,6 @@ class RasGeomHdf(RasHdf):
             mesh_faces = face_gdf[face_gdf.mesh_name == mesh_name][["face_id", "geometry"]].set_index("face_id").to_numpy()
             cell_dict["mesh_name"] += [mesh_name]*cell_cnt
             cell_dict["cell_id"] += cell_ids
-            cell_dict["geometry"] += list(
-                np.vectorize(
-                    lambda face_id_list: polygonize(np.ravel(mesh_faces[np.array(face_id_list.strip("[]").split()).astype(int)])).geoms[0]
-                )(face_id_lists)
-            )
         return GeoDataFrame(cell_dict, geometry="geometry", crs=self.projection())
 
     def mesh_cell_points(self) -> GeoDataFrame:
