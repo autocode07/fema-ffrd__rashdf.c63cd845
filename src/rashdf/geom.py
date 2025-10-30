@@ -41,9 +41,9 @@ class RasGeomHdf(RasHdf):
             return list()
         return list([convert_ras_hdf_string(n) for n in self["/Geometry/2D Flow Areas/Attributes"][()]["Name"]])
 
-    def mesh_areas(self) -> GeoDataFrame:
+    def mesh_areas(self) ->GeoDataFrame:
         """Return 2D flow area perimeter polygons.
-        
+
         Returns
         -------
         GeoDataFrame
@@ -52,8 +52,31 @@ class RasGeomHdf(RasHdf):
         mesh_area_names = self.mesh_area_names()
         if not mesh_area_names:
             return GeoDataFrame()
-        mesh_area_polygons = [Polygon(self[f"/Geometry/2D Flow Areas/{n}/Perimeter"][()]) for n in mesh_area_names]
-        return GeoDataFrame({"mesh_name" : mesh_area_names, "geometry" : mesh_area_polygons}, geometry="geometry", crs=self.projection())
+    
+        area_dict = {"mesh_name": [], "geometry": []}
+    
+        for mesh_name in mesh_area_names:
+            # Get polygon info and points for this mesh area
+            polygon_info = self[f"/Geometry/2D Flow Areas/{mesh_name}/Polygon Info"][()]
+            polygon_points = self[f"/Geometry/2D Flow Areas/{mesh_name}/Polygon Points"][()]
+        
+            pnt_start, pnt_cnt, part_start, part_cnt = polygon_info[0]  # Should be one polygon per mesh area
+            points = polygon_points[pnt_start:pnt_start+pnt_cnt]
+        
+            if part_cnt == 1:
+                geom = Polygon(points)
+            else:
+                polygon_parts = self[f"/Geometry/2D Flow Areas/{mesh_name}/Polygon Parts"][()]
+                parts = polygon_parts[part_start:part_start+part_cnt]
+                geom = MultiPolygon(
+                    [Polygon(points[part_pnt_start:part_pnt_start+part_pnt_cnt]) 
+                     for part_pnt_start, part_pnt_cnt in parts]
+                )
+        
+            area_dict["mesh_name"].append(mesh_name)
+            area_dict["geometry"].append(geom)
+    
+        return GeoDataFrame(area_dict, geometry="geometry", crs=self.projection())
 
     def mesh_cell_polygons(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell polygons.
