@@ -31,14 +31,12 @@ class RasGeomHdf(RasHdf):
     def mesh_area_names(self) -> list:
         """Return a list of the 2D mesh area names of 
         the RAS geometry.
-        
+    
         Returns
         -------
         list
             A list of the 2D mesh area names (str) within the RAS geometry if 2D areas exist.
         """
-        if "/Geometry/2D Flow Areas" not in self:
-            return list()
         return list([convert_ras_hdf_string(n) for n in self["/Geometry/2D Flow Areas/Attributes"][()]["Name"]])
 
     def mesh_areas(self) -> GeoDataFrame:
