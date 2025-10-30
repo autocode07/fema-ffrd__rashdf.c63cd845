@@ -41,19 +41,16 @@ class RasGeomHdf(RasHdf):
             return list()
         return list([convert_ras_hdf_string(n) for n in self["/Geometry/2D Flow Areas/Attributes"][()]["Name"]])
 
-    def mesh_areas(self) -> GeoDataFrame:
+    def mesh_areas(self) ->GeoDataFrame:
         """Return 2D flow area perimeter polygons.
-        
+    
         Returns
         -------
         GeoDataFrame
             A GeoDataFrame containing the 2D flow area perimeter polygons if 2D areas exist.
         """
-        mesh_area_names = self.mesh_area_names()
-        if not mesh_area_names:
-            return GeoDataFrame()
-        mesh_area_polygons = [Polygon(self[f"/Geometry/2D Flow Areas/{n}/Perimeter"][()]) for n in mesh_area_names]
-        return GeoDataFrame({"mesh_name" : mesh_area_names, "geometry" : mesh_area_polygons}, geometry="geometry", crs=self.projection())
+        """TODO: Implement this function"""
+        pass
 
     def mesh_cell_polygons(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell polygons.
