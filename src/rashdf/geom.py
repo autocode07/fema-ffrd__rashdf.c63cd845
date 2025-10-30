@@ -57,15 +57,13 @@ class RasGeomHdf(RasHdf):
 
     def mesh_cell_polygons(self) -> GeoDataFrame:
         """Return the 2D flow mesh cell polygons.
-        
+    
         Returns
         -------
         GeoDataFrame
             A GeoDataFrame containing the 2D flow mesh cell polygons if 2D areas exist.
         """
         mesh_area_names = self.mesh_area_names()
-        if not mesh_area_names:
-            return GeoDataFrame()
 
         face_gdf = self.mesh_cell_faces()
 
